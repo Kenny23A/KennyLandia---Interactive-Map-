@@ -271,6 +271,41 @@
 
     <div id="canvas-container"></div>
 
+    <!-- Background music (autoplay) -->
+    <audio id="backgroundMusic" autoplay loop muted>
+      <source
+        src="https://open.spotify.com/embed/album/4EcvomRZ4pQyAn241iWBQV?utm_source=generator"
+        type="audio/mpeg"
+      />
+    </audio>
+
+    <!-- Spotify Player Widget -->
+    <div
+      id="spotify-player"
+      style="
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 99;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(102, 126, 234, 0.3);
+        width: 280px;
+      "
+    >
+      <iframe
+        data-testid="embed-iframe"
+        style="border-radius: 12px"
+        src="https://open.spotify.com/embed/track/2KFFpRWRaYbEMglUQFwxdB?utm_source=generator"
+        width="100%"
+        height="220"
+        frameborder="0"
+        allowfullscreen=""
+        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+        loading="lazy"
+      ></iframe>
+    </div>
+
     <!-- THREE.JS -->
     <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/postprocessing/EffectComposer.js"></script>
@@ -1088,6 +1123,22 @@
         scene.add(label);
         cityLabels.push(label);
       });
+
+      // =========================
+      // AUDIO AUTOPLAY
+      // =========================
+      // Allow background music to autoplay after user interaction
+      document.addEventListener(
+        "click",
+        () => {
+          const bgMusic = document.getElementById("backgroundMusic");
+          if (bgMusic.muted) {
+            bgMusic.muted = false;
+            bgMusic.volume = 0.7; // Set volume to 70%
+          }
+        },
+        { once: true }
+      );
 
       // =========================
       // RAYCASTER
