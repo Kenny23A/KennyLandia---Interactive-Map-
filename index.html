@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>KennyLandia - Interactive City Map</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Host+Grotesk:ital,wght@0,300..800;1,300..800&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      body {
+        margin: 0;
+        font-family: "Host Grotesk", sans-serif;
+        background: #000000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        overflow: hidden;
+      }
+
+      #canvas-container {
+        width: 100vw;
+        height: 100vh;
+        position: relative;
+      }
+
+      .ui-overlay {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        z-index: 100;
+      }
+
+      h1 {
+        color: white;
+        font-weight: 700;
+        font-size: 3em;
+        text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.5);
+        margin: 0;
+        position: fixed;
+        top: 5%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 50;
+        text-align: center;
+        font-family: "Bebas Neue", serif;
+        letter-spacing: 2px;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        max-width: 400px;
+        margin-top: 100px;
+      }
+
+      button {
+        padding: 10px 20px;
+        border: 2px solid #667eea;
+        border-radius: 25px;
+        background: rgba(0, 0, 0, 0.7);
+        color: #667eea;
+        font-weight: 600;
+        font-family: "Poppins", sans-serif;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        font-size: 0.9em;
+      }
+
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        background: rgba(102, 126, 234, 0.2);
+      }
+
+      button.active {
+        background: #667eea;
+        color: white;
+      }
+
+      .info-panel {
+        position: fixed;
+        bottom: 20px;
+        left: 20px;
+        background: rgba(20, 20, 30, 0.95);
+        padding: 20px;
+        border-radius: 15px;
+        border: 1px solid #667eea;
+        box-shadow: 0 8px 32px rgba(102, 126, 234, 0.3);
+        max-width: 300px;
+        display: none;
+        z-index: 100;
+      }
+
+      .info-panel h3 {
+        margin: 0 0 10px 0;
+        color: #667eea;
+        font-weight: 600;
+      }
+
+      .info-panel p {
+        margin: 5px 0;
+        font-size: 0.9em;
+        color: #e0e0e0;
+      }
+
+      .legend {
+        position: fixed;
+        top: 20px;
+        right: 20px;0, 20, 30, 0.95);
+        padding: 15px;
+        border-radius: 15px;
+        border: 1px solid #667eea;
+        box-shadow: 0 8px 32px rgba(102, 126, 234, 0.3);
+        z-index: 100;
+      }
+
+      .legend h4 {
+        margin: 0 0 10px 0;
+        color: #667eea;
+        font-weight: 600;
+        font-size: 0.95em;
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        margin: 5px 0;
+        font-size: 0.85em;
+        color: #ffffff;
+        font-weight: 500;
+      }
+
+      .legend-color {
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+        margin-right: 8px;
+      }
+
+      /* Google Maps Modal */
+      .map-modal {
+        display: none;
+        position: fixed;
+        z-index: 200;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.8);
+      }
+
+      .map-modal-content {
+        background: #1a1a2e;
+        margin: 5% auto;
+        padding: 20px;
+        border: 2px solid #667eea;
+        border-radius: 15px;
+        width: 80%;
+        max-width: 900px;
+        height: 70vh;
+        box-shadow: 0 8px 32px rgba(102, 126, 234, 0.5);
+      }
+
+      .map-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+      }
+
+      .map-modal-header h2 {
+        color: #667eea;
+        margin: 0;
+        font-family: "Bebas Neue", serif;
+        font-size: 1.8em;
+        letter-spacing: 1px;
+      }
+
+      .close-map {
+        color: #667eea;
+        font-size: 2em;
+        font-weight: bold;
+        cursor: pointer;
+        transition: color 0.3s;
+      }
+
+      .close-map:hover {
+        color: #ffffff;
+      }
+
+      #map {
+        width: 100%;
+        height: 100%;
+        border-radius: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="ui-overlay">
+      <h1>KennyLandia</h1>
+      <div
+        style="
+          position: fixed;
+          top: 20px;
+          left: 20px;
+          font-size: 3em;
+          z-index: 50;
+        "
+      >
+        🏙️
+      </div>
+      <div class="controls">
+        <button onclick="showAllCities()" class="active" id="btn-all">
+          All Regions
+        </button>
+        <button onclick="filterByType('pogi')" id="btn-pogi">
+          Dacanay Pogi
+        </button>
+        <button onclick="filterByType('gwapo')" id="btn-gwapo">
+          Dacanay Gwapo
+        </button>
+        <button onclick="filterByType('suave')" id="btn-suave">
+          Dacanay Suave
+        </button>
+        <button onclick="toggleLabels()" id="btn-labels">Toggle Labels</button>
+      </div>
+    </div>
+
+    <div class="legend">
+      <h4>Legend</h4>
+      <div class="legend-item">
+        <div class="legend-color" style="background: #3498db"></div>
+        <span>Dacanay Pogi</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: #e74c3c"></div>
+        <span>Dacanay Gwapo</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: #27ae60"></div>
+        <span>Dacanay Suave</span>
+      </div>
+    </div>
+
+    <div class="info-panel" id="info-panel">
+      <h3 id="city-name">City Name</h3>
+      <p id="city-info">Click on a city to see details</p>
+    </div>
+
+    <!-- Google Maps Modal -->
+    <div id="mapModal" class="map-modal">
+      <div class="map-modal-content">
+        <div class="map-modal-header">
+          <h2 id="mapTitle">Location</h2>
+          <span class="close-map" onclick="closeMap()">&times;</span>
+        </div>
+        <iframe
+          id="map"
+          style="width: 100%; height: 100%; border: none; border-radius: 10px"
+          allowfullscreen=""
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+        ></iframe>
+      </div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <!-- THREE.JS -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+
+    <!-- Google Maps API (Modern Dynamic Loading) -->
+    <script>
+      ((g) => {
+        var h,
+          a,
+          k,
+          p = "The Google Maps JavaScript API",
+          c = "google",
+          l = "importLibrary",
+          q = "__ib__",
+          m = document,
+          b = window;
+        b = b[c] || (b[c] = {});
+        var d = b.maps || (b.maps = {}),
+          r = new Set(),
+          e = new URLSearchParams(),
+          u = () =>
+            h ||
+            (h = new Promise(async (f, n) => {
+              await (a = m.createElement("script"));
+              e.set("libraries", [...r] + "");
+              for (k in g)
+                e.set(
+                  k.replace(/[A-Z]/g, (t) => "_" + t[0].toLowerCase()),
+                  g[k]
+                );
+              e.set("callback", c + ".maps." + q);
+              a.src = `https://maps.${c}apis.com/maps/api/js?` + e;
+              d[q] = f;
+              a.onerror = () => (h = n(Error(p + " could not load.")));
+              a.nonce = m.querySelector("script[nonce]")?.nonce || "";
+              m.head.append(a);
+            }));
+        d[l]
+          ? console.warn(p + " only loads once. Ignoring:", g)
+          : (d[l] = (f, ...n) => r.add(f) && u().then(() => d[l](f, ...n)));
+      })({ key: "YOUR_API_KEY_HERE", v: "weekly" });
+    </script>
+
+    <script>
+      // =========================
+      // KENNY LANDIA CITIES DATA
+      // =========================
+      const cities = [
+        // =============== DACANAY POGI ===============
+        // Top-left district
+        {
+          name: "Pogi Central",
+          x: -20,
+          z: -22,
+          color: 0x3498db,
+          type: "pogi",
+          pop: "2.5M",
+        },
+        {
+          name: "Pogi Heights",
+          x: -14,
+          z: -24,
+          color: 0x2980b9,
+          type: "pogi",
+          pop: "1.8M",
+        },
+        {
+          name: "Pogi Harbor",
+          x: -8,
+          z: -26,
+          color: 0x5dade2,
+          type: "pogi",
+          pop: "1.2M",
+        },
+        {
+          name: "Pogi West",
+          x: -25,
+          z: -18,
+          color: 0x1abc9c,
+          type: "pogi",
+          pop: "950K",
+        },
+        {
+          name: "Pogi East",
+          x: -10,
+          z: -20,
+          color: 0x16a085,
+          type: "pogi",
+          pop: "880K",
+        },
+        {
+          name: "Pogi North",
+          x: -18,
+          z: -28,
+          color: 0x0e6251,
+          type: "pogi",
+          pop: "720K",
+        },
+        {
+          name: "Pogi South",
+          x: -20,
+          z: -16,
+          color: 0x2874a6,
+          type: "pogi",
+          pop: "650K",
+        },
+        {
+          name: "Pogi Bay",
+          x: -12,
+          z: -18,
+          color: 0x1f618d,
+          type: "pogi",
+          pop: "580K",
+        },
+        {
+          name: "Pogi Point",
+          x: -6,
+          z: -22,
+          color: 0x154360,
+          type: "pogi",
+          pop: "510K",
+        },
+        {
+          name: "Pogi Vista",
+          x: -22,
+          z: -24,
+          color: 0x2980b9,
+          type: "pogi",
+          pop: "470K",
+        },
+
+        // =============== DACANAY GWAPO ===============
+        // Center district - BGC Tech Hub
+        {
+          name: "Google Philippines",
+          x: 0,
+          z: -12,
+          color: 0xe74c3c,
+          type: "gwapo",
+          pop: "3.2M",
+          lat: 14.5547,
+          lng: 121.0244,
+        },
+        {
+          name: "Microsoft Asia",
+          x: 6,
+          z: -10,
+          color: 0xc0392b,
+          type: "gwapo",
+          pop: "2.1M",
+          lat: 14.556,
+          lng: 121.0265,
+        },
+        {
+          name: "Meta Headquarters",
+          x: -6,
+          z: -8,
+          color: 0xf39c12,
+          type: "gwapo",
+          pop: "1.7M",
+          lat: 14.5535,
+          lng: 121.0225,
+        },
+        {
+          name: "Amazon Web Services",
+          x: 3,
+          z: -16,
+          color: 0xe67e22,
+          type: "gwapo",
+          pop: "1.4M",
+          lat: 14.552,
+          lng: 121.028,
+        },
+        {
+          name: "Apple Design Studio",
+          x: 10,
+          z: -6,
+          color: 0xd35400,
+          type: "gwapo",
+          pop: "1.1M",
+          lat: 14.5575,
+          lng: 121.03,
+        },
+        {
+          name: "Netflix Asia Pacific",
+          x: -3,
+          z: -2,
+          color: 0xf39c12,
+          type: "gwapo",
+          pop: "950K",
+          lat: 14.555,
+          lng: 121.021,
+        },
+        {
+          name: "Oracle Philippines",
+          x: 8,
+          z: -14,
+          color: 0xe67e22,
+          type: "gwapo",
+          pop: "820K",
+          lat: 14.553,
+          lng: 121.027,
+        },
+        {
+          name: "Salesforce Asia",
+          x: 0,
+          z: -4,
+          color: 0xc0392b,
+          type: "gwapo",
+          pop: "760K",
+          lat: 14.5555,
+          lng: 121.0235,
+        },
+        {
+          name: "Intel Operations",
+          x: 5,
+          z: 2,
+          color: 0xf1c40f,
+          type: "gwapo",
+          pop: "680K",
+          lat: 14.557,
+          lng: 121.026,
+        },
+        {
+          name: "Accenture Digital",
+          x: -8,
+          z: -12,
+          color: 0xe74c3c,
+          type: "gwapo",
+          pop: "610K",
+          lat: 14.554,
+          lng: 121.0255,
+        },
+
+        // =============== DACANAY SUAVE ===============
+        // Bottom-right district
+        {
+          name: "Suave Island",
+          x: 15,
+          z: 10,
+          color: 0x27ae60,
+          type: "suave",
+          pop: "2.8M",
+        },
+        {
+          name: "Suave Central",
+          x: 8,
+          z: 14,
+          color: 0x229954,
+          type: "suave",
+          pop: "2.0M",
+        },
+        {
+          name: "Suave Heights",
+          x: 20,
+          z: 8,
+          color: 0x1e8449,
+          type: "suave",
+          pop: "1.6M",
+        },
+        {
+          name: "Suave Waterfront",
+          x: 12,
+          z: 18,
+          color: 0x186a3b,
+          type: "suave",
+          pop: "1.3M",
+        },
+        {
+          name: "Suave Crown",
+          x: 22,
+          z: 14,
+          color: 0x145a32,
+          type: "suave",
+          pop: "1.1M",
+        },
+        {
+          name: "Suave Marina",
+          x: 10,
+          z: 22,
+          color: 0x0b5345,
+          type: "suave",
+          pop: "920K",
+        },
+        {
+          name: "Suave Towers",
+          x: 18,
+          z: 16,
+          color: 0x27ae60,
+          type: "suave",
+          pop: "810K",
+        },
+        {
+          name: "Suave Grove",
+          x: 14,
+          z: 6,
+          color: 0x2ecc71,
+          type: "suave",
+          pop: "750K",
+        },
+        {
+          name: "Suave Ridge",
+          x: 24,
+          z: 10,
+          color: 0x229954,
+          type: "suave",
+          pop: "680K",
+        },
+        {
+          name: "Suave Point",
+          x: 16,
+          z: 20,
+          color: 0x1e8449,
+          type: "suave",
+          pop: "620K",
+        },
+      ];
+
+      // =========================
+      // SCENE SETUP
+      // =========================
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x000000); // Pure black
+
+      // =========================
+      // CAMERA (Isometric View)
+      // =========================
+      const aspect = window.innerWidth / window.innerHeight;
+      const frustumSize = 50;
+      const camera = new THREE.OrthographicCamera(
+        (frustumSize * aspect) / -2,
+        (frustumSize * aspect) / 2,
+        frustumSize / 2,
+        frustumSize / -2,
+        0.1,
+        1000
+      );
+
+      // Set isometric angle
+      camera.position.set(30, 30, 30);
+      camera.lookAt(0, 0, 0);
+
+      // =========================
+      // RENDERER
+      // =========================
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      document
+        .getElementById("canvas-container")
+        .appendChild(renderer.domElement);
+
+      // =========================
+      // LIGHTS
+      // =========================
+      const ambientLight = new THREE.AmbientLight(0x4a5a7a, 0.35); // Moonlight blue tint
+      scene.add(ambientLight);
+
+      const directionalLight = new THREE.DirectionalLight(0x7a8fa3, 0.4); // Cool moonlight
+      directionalLight.position.set(40, 60, 30); // Higher moon position
+      directionalLight.castShadow = true;
+      directionalLight.shadow.mapSize.width = 2048;
+      directionalLight.shadow.mapSize.height = 2048;
+      directionalLight.shadow.camera.left = -50;
+      directionalLight.shadow.camera.right = 50;
+      directionalLight.shadow.camera.top = 50;
+      directionalLight.shadow.camera.bottom = -50;
+      scene.add(directionalLight);
+
+      // =========================
+      // GROUND & WATER
+      // =========================
+      const groundSize = 100;
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(groundSize, groundSize),
+        new THREE.MeshStandardMaterial({
+          color: 0x3a4a5a,
+          emissive: 0x4a5a6a,
+          emissiveIntensity: 0.6,
+          roughness: 0.9,
+        })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Add water areas (blue sections like in the reference image)
+      const waterAreas = [
+        { x: -35, z: -5, w: 15, d: 40 }, // Left waterway
+        { x: 30, z: 5, w: 20, d: 35 }, // Right waterway
+        { x: 0, z: 30, w: 50, d: 15 }, // Bottom waterway
+      ];
+
+      waterAreas.forEach((area) => {
+        const water = new THREE.Mesh(
+          new THREE.PlaneGeometry(area.w, area.d),
+          new THREE.MeshStandardMaterial({
+            color: 0x0d1a3c,
+            roughness: 0.3,
+            metalness: 0.4,
+          })
+        );
+        water.rotation.x = -Math.PI / 2;
+        water.position.set(area.x, 0.01, area.z);
+        water.receiveShadow = true;
+        scene.add(water);
+      });
+
+      // Add grid/roads with more density
+      const roadMaterial = new THREE.MeshStandardMaterial({ color: 0x8b9c87 });
+      const roads = [];
+
+      // Horizontal roads
+      for (let i = -40; i <= 40; i += 5) {
+        const road = new THREE.Mesh(
+          new THREE.PlaneGeometry(groundSize, 1),
+          roadMaterial
+        );
+        road.rotation.x = -Math.PI / 2;
+        road.position.set(0, 0.02, i);
+        road.receiveShadow = true;
+        scene.add(road);
+      }
+
+      // Vertical roads
+      for (let i = -40; i <= 40; i += 5) {
+        const road = new THREE.Mesh(
+          new THREE.PlaneGeometry(1, groundSize),
+          roadMaterial
+        );
+        road.rotation.x = -Math.PI / 2;
+        road.position.set(i, 0.02, 0);
+        road.receiveShadow = true;
+        scene.add(road);
+      }
+
+      // =========================
+      // CREATE CITY BUILDINGS WITH DETAILED DESIGNS
+      // =========================
+      const cityMeshes = [];
+      const cityLabels = [];
+      let labelsVisible = true;
+
+      // Create window texture
+      function createWindowTexture(color) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 128;
+        canvas.height = 128;
+        const ctx = canvas.getContext("2d");
+
+        // Window grid background
+        ctx.fillStyle = new THREE.Color(color).getStyle();
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Window panes
+        ctx.strokeStyle = "#444";
+        ctx.lineWidth = 2;
+        const windowSize = 32;
+        for (let i = 0; i < 4; i++) {
+          for (let j = 0; j < 4; j++) {
+            ctx.strokeRect(
+              i * windowSize,
+              j * windowSize,
+              windowSize - 2,
+              windowSize - 2
+            );
+          }
+        }
+
+        // Glass reflection
+        ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+        for (let i = 0; i < 4; i++) {
+          for (let j = 0; j < 4; j++) {
+            ctx.fillRect(i * windowSize + 4, j * windowSize + 4, 8, 8);
+          }
+        }
+
+        return new THREE.CanvasTexture(canvas);
+      }
+
+      function createIsometricBuilding(city, index) {
+        const group = new THREE.Group();
+        const baseHeight = 3 + (city.pop.includes("M") ? 5 : 2);
+        const designs = [
+          "glass_tower",
+          "art_deco",
+          "modern_setback",
+          "residential_complex",
+          "mixed_use",
+        ];
+        const design = designs[index % designs.length];
+
+        const windowTexture = createWindowTexture(city.color);
+
+        switch (design) {
+          case "glass_tower":
+            // Modern glass tower with detailed windows
+            const mainBody = new THREE.Mesh(
+              new THREE.BoxGeometry(4, baseHeight, 4),
+              new THREE.MeshStandardMaterial({
+                color: city.color,
+                roughness: 0.3,
+                metalness: 0.4,
+              })
+            );
+            mainBody.position.y = baseHeight / 2;
+            mainBody.castShadow = true;
+            mainBody.receiveShadow = true;
+            group.add(mainBody);
+
+            // Window sections on front
+            for (let floor = 0; floor < Math.floor(baseHeight); floor++) {
+              const windowPanel = new THREE.Mesh(
+                new THREE.PlaneGeometry(4.05, 0.8),
+                new THREE.MeshStandardMaterial({
+                  map: windowTexture,
+                  roughness: 0.2,
+                  metalness: 0.6,
+                  emissive: 0xffffdd,
+                  emissiveIntensity: 0.8,
+                })
+              );
+              windowPanel.position.set(0, floor + 0.5, 2.01);
+              group.add(windowPanel);
+            }
+
+            // Metal frame/trim
+            const topFrame = new THREE.Mesh(
+              new THREE.BoxGeometry(4.3, 0.3, 4.3),
+              new THREE.MeshStandardMaterial({
+                color: 0x444444,
+                metalness: 0.8,
+              })
+            );
+            topFrame.position.y = baseHeight + 0.15;
+            group.add(topFrame);
+
+            // Antenna on top
+            const antenna = new THREE.Mesh(
+              new THREE.BoxGeometry(0.15, 1.5, 0.15),
+              new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 1 })
+            );
+            antenna.position.y = baseHeight + 1;
+            group.add(antenna);
+            break;
+
+          case "art_deco":
+            // Art deco building with setbacks and ornaments
+            const levels = [
+              { w: 4.5, h: baseHeight * 0.35, d: 4.5, offset: 0 },
+              { w: 4, h: baseHeight * 0.35, d: 4, offset: 1 },
+              { w: 3.3, h: baseHeight * 0.3, d: 3.3, offset: 2 },
+            ];
+
+            let yPos = 0;
+            levels.forEach((level, idx) => {
+              const block = new THREE.Mesh(
+                new THREE.BoxGeometry(level.w, level.h, level.d),
+                new THREE.MeshStandardMaterial({
+                  color: new THREE.Color(city.color).multiplyScalar(
+                    1 - idx * 0.15
+                  ),
+                  roughness: 0.6,
+                })
+              );
+              block.position.y = yPos + level.h / 2;
+              block.castShadow = true;
+              block.receiveShadow = true;
+              group.add(block);
+
+              // Add decorative trim between levels
+              if (idx < levels.length - 1) {
+                const trim = new THREE.Mesh(
+                  new THREE.BoxGeometry(level.w + 0.3, 0.15, level.d + 0.3),
+                  new THREE.MeshStandardMaterial({
+                    color: 0x8b7355,
+                    metalness: 0.7,
+                  })
+                );
+                trim.position.y = yPos + level.h + 0.1;
+                group.add(trim);
+              }
+
+              yPos += level.h;
+            });
+
+            // Spire top
+            const spire = new THREE.Mesh(
+              new THREE.ConeGeometry(0.6, 1, 8),
+              new THREE.MeshStandardMaterial({
+                color: 0xffd700,
+                metalness: 0.9,
+              })
+            );
+            spire.position.y = yPos + 0.7;
+            group.add(spire);
+            break;
+
+          case "modern_setback":
+            // Modern building with terraced setbacks
+            const baseWidth = 5;
+            const terraces = 4;
+            const terraceHeight = baseHeight / terraces;
+
+            for (let i = 0; i < terraces; i++) {
+              const width = baseWidth - i * 0.8;
+              const depth = baseWidth - i * 0.8;
+
+              const terrace = new THREE.Mesh(
+                new THREE.BoxGeometry(width, terraceHeight, depth),
+                new THREE.MeshStandardMaterial({
+                  color: new THREE.Color(city.color).multiplyScalar(
+                    0.85 + i * 0.05
+                  ),
+                  roughness: 0.5,
+                })
+              );
+              terrace.position.y = i * terraceHeight + terraceHeight / 2;
+              terrace.castShadow = true;
+              terrace.receiveShadow = true;
+              group.add(terrace);
+
+              // Balcony edge
+              const edge = new THREE.Mesh(
+                new THREE.BoxGeometry(width + 0.4, 0.1, depth + 0.4),
+                new THREE.MeshStandardMaterial({ color: 0x555555 })
+              );
+              edge.position.y = (i + 1) * terraceHeight - 0.05;
+              group.add(edge);
+            }
+
+            // Roof garden/trees
+            for (let i = 0; i < 3; i++) {
+              const tree = new THREE.Mesh(
+                new THREE.SphereGeometry(0.3, 8, 8),
+                new THREE.MeshStandardMaterial({ color: 0x27ae60 })
+              );
+              tree.position.set(-0.8 + i * 0.8, baseHeight + 0.3, 0);
+              group.add(tree);
+            }
+            break;
+
+          case "residential_complex":
+            // Residential building with distinct apartment units
+            const buildingW = 4.5;
+            const buildingH = baseHeight;
+
+            const mainRes = new THREE.Mesh(
+              new THREE.BoxGeometry(buildingW, buildingH, buildingW),
+              new THREE.MeshStandardMaterial({
+                color: city.color,
+                roughness: 0.7,
+              })
+            );
+            mainRes.position.y = buildingH / 2;
+            mainRes.castShadow = true;
+            mainRes.receiveShadow = true;
+            group.add(mainRes);
+
+            // Apartment windows grid
+            const windowsPerFloor = 4;
+            const floorsCount = Math.floor(buildingH);
+            for (let floor = 0; floor < floorsCount; floor++) {
+              for (let apt = 0; apt < windowsPerFloor; apt++) {
+                const windowW = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.6, 0.5, 0.1),
+                  new THREE.MeshStandardMaterial({
+                    color: 0xffffbb,
+                    emissive: 0xffff99,
+                    emissiveIntensity: 0.9,
+                  })
+                );
+                const xPos = -1.8 + apt * 1.2;
+                windowW.position.set(xPos, floor + 0.8, buildingW / 2 + 0.05);
+                group.add(windowW);
+              }
+            }
+
+            // Entrance canopy
+            const canopy = new THREE.Mesh(
+              new THREE.BoxGeometry(2, 0.3, 1),
+              new THREE.MeshStandardMaterial({
+                color: 0x2c3e50,
+                metalness: 0.6,
+              })
+            );
+            canopy.position.set(0, 0.5, buildingW / 2 + 0.2);
+            group.add(canopy);
+            break;
+
+          case "mixed_use":
+            // Mixed-use building (retail + office + residential)
+            // Ground floor - Retail
+            const retail = new THREE.Mesh(
+              new THREE.BoxGeometry(4.5, 2.5, 4.5),
+              new THREE.MeshStandardMaterial({
+                color: new THREE.Color(city.color).multiplyScalar(1.2),
+                roughness: 0.4,
+              })
+            );
+            retail.position.y = 1.25;
+            retail.castShadow = true;
+            retail.receiveShadow = true;
+            group.add(retail);
+
+            // Large display windows
+            const displayW1 = new THREE.Mesh(
+              new THREE.BoxGeometry(4.4, 2.4, 0.15),
+              new THREE.MeshStandardMaterial({
+                color: 0xadd8e6,
+                roughness: 0.1,
+                metalness: 0.3,
+              })
+            );
+            displayW1.position.set(0, 1.25, 2.3);
+            group.add(displayW1);
+
+            // Office/Residential floors above
+            const officeHeight = baseHeight - 2.5;
+            const office = new THREE.Mesh(
+              new THREE.BoxGeometry(4, officeHeight, 4),
+              new THREE.MeshStandardMaterial({
+                color: city.color,
+                roughness: 0.5,
+              })
+            );
+            office.position.y = 2.5 + officeHeight / 2;
+            office.castShadow = true;
+            office.receiveShadow = true;
+            group.add(office);
+
+            // Office windows
+            for (let floor = 0; floor < Math.floor(officeHeight); floor++) {
+              for (let w = 0; w < 3; w++) {
+                const officeW = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.7, 0.6, 0.08),
+                  new THREE.MeshStandardMaterial({
+                    color: 0xffffcc,
+                    emissive: 0xffff99,
+                    emissiveIntensity: 0.95,
+                  })
+                );
+                const xOffset = -1.3 + w * 1.3;
+                officeW.position.set(xOffset, 2.8 + floor, 2.05);
+                group.add(officeW);
+              }
+            }
+
+            // Rooftop feature
+            const roofFeature = new THREE.Mesh(
+              new THREE.BoxGeometry(3.5, 0.5, 3.5),
+              new THREE.MeshStandardMaterial({
+                color: 0x34495e,
+                metalness: 0.7,
+              })
+            );
+            roofFeature.position.y = baseHeight + 0.25;
+            group.add(roofFeature);
+            break;
+        }
+
+        return group;
+      }
+
+      cities.forEach((city, index) => {
+        const buildingGroup = createIsometricBuilding(city, index);
+        buildingGroup.position.set(city.x, 0, city.z);
+
+        // Create hitbox
+        const hitbox = new THREE.Mesh(
+          new THREE.BoxGeometry(6, 15, 6),
+          new THREE.MeshBasicMaterial({
+            transparent: true,
+            opacity: 0,
+          })
+        );
+        hitbox.position.set(city.x, 7.5, city.z);
+
+        hitbox.userData = {
+          name: city.name,
+          originalColor: city.color,
+          type: city.type,
+          population: city.pop,
+          buildingGroup: buildingGroup,
+          lat: city.lat,
+          lng: city.lng,
+        };
+
+        scene.add(buildingGroup);
+        scene.add(hitbox);
+        cityMeshes.push(hitbox);
+
+        // Create text label
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        canvas.width = 256;
+        canvas.height = 64;
+
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#333";
+        ctx.font = "bold 24px Poppins, Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(city.name, canvas.width / 2, canvas.height / 2 + 8);
+
+        const texture = new THREE.CanvasTexture(canvas);
+        const labelMaterial = new THREE.SpriteMaterial({ map: texture });
+        const label = new THREE.Sprite(labelMaterial);
+        label.position.set(city.x, 12, city.z);
+        label.scale.set(6, 1.5, 1);
+        scene.add(label);
+        cityLabels.push(label);
+      });
+
+      // =========================
+      // RAYCASTER
+      // =========================
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+      let hoveredObject = null;
+      const infoPanel = document.getElementById("info-panel");
+
+      window.addEventListener("mousemove", (event) => {
+        mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(cityMeshes);
+
+        if (hoveredObject) {
+          hoveredObject = null;
+          document.body.style.cursor = "default";
+        }
+
+        if (intersects.length > 0) {
+          hoveredObject = intersects[0].object;
+          document.body.style.cursor = "pointer";
+        }
+      });
+
+      window.addEventListener("click", (event) => {
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(cityMeshes);
+
+        if (intersects.length > 0) {
+          const selected = intersects[0].object;
+
+          document.getElementById("city-name").textContent =
+            selected.userData.name;
+
+          const regionName =
+            selected.userData.type === "pogi"
+              ? "Dacanay Pogi"
+              : selected.userData.type === "gwapo"
+              ? "Dacanay Gwapo"
+              : "Dacanay Suave";
+
+          document.getElementById(
+            "city-info"
+          ).innerHTML = `<strong>Population:</strong> ${selected.userData.population}<br>
+          <strong>Region:</strong> ${regionName}<br>
+          <strong>Status:</strong> Active & Thriving`;
+
+          infoPanel.style.display = "block";
+
+          // Show Google Map if coordinates exist
+          if (selected.userData.lat && selected.userData.lng) {
+            showMap(
+              selected.userData.name,
+              selected.userData.lat,
+              selected.userData.lng
+            );
+          }
+
+          // Pulse animation
+          const group = selected.userData.buildingGroup;
+          const originalY = group.position.y;
+          let time = 0;
+          const animate = () => {
+            time += 0.1;
+            group.position.y = originalY + Math.sin(time) * 0.5;
+            if (time < Math.PI * 2) {
+              requestAnimationFrame(animate);
+            } else {
+              group.position.y = originalY;
+            }
+          };
+          animate();
+        } else {
+          infoPanel.style.display = "none";
+        }
+      });
+
+      // =========================
+      // FILTER FUNCTIONS
+      // =========================
+      function showAllCities() {
+        cityMeshes.forEach((mesh, idx) => {
+          mesh.visible = true;
+          mesh.userData.buildingGroup.visible = true;
+          cityLabels[idx].visible = labelsVisible;
+        });
+        updateActiveButton("btn-all");
+        infoPanel.style.display = "none";
+      }
+
+      function filterByType(type) {
+        cityMeshes.forEach((mesh, idx) => {
+          const isVisible = mesh.userData.type === type;
+          mesh.visible = isVisible;
+          mesh.userData.buildingGroup.visible = isVisible;
+          cityLabels[idx].visible = isVisible && labelsVisible;
+        });
+        updateActiveButton("btn-" + type);
+        infoPanel.style.display = "none";
+      }
+
+      function toggleLabels() {
+        labelsVisible = !labelsVisible;
+        cityLabels.forEach((label) => {
+          if (label.visible || !labelsVisible) {
+            label.visible = labelsVisible;
+          }
+        });
+      }
+
+      function updateActiveButton(activeId) {
+        document.querySelectorAll(".controls button").forEach((btn) => {
+          btn.classList.remove("active");
+        });
+        document.getElementById(activeId).classList.add("active");
+      }
+
+      // =========================
+      // ANIMATION LOOP
+      // =========================
+      function animate() {
+        requestAnimationFrame(animate);
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      // =========================
+      // RESIZE
+      // =========================
+      window.addEventListener("resize", () => {
+        const aspect = window.innerWidth / window.innerHeight;
+        camera.left = (frustumSize * aspect) / -2;
+        camera.right = (frustumSize * aspect) / 2;
+        camera.top = frustumSize / 2;
+        camera.bottom = frustumSize / -2;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Mouse drag to rotate
+      let isDragging = false;
+      let previousMousePosition = { x: 0, y: 0 };
+
+      renderer.domElement.addEventListener("mousedown", (e) => {
+        isDragging = true;
+        previousMousePosition = { x: e.clientX, y: e.clientY };
+      });
+
+      renderer.domElement.addEventListener("mousemove", (e) => {
+        if (isDragging) {
+          const deltaX = e.clientX - previousMousePosition.x;
+          const deltaY = e.clientY - previousMousePosition.y;
+
+          const radius = Math.sqrt(
+            camera.position.x ** 2 + camera.position.z ** 2
+          );
+
+          const angle = Math.atan2(camera.position.z, camera.position.x);
+          const newAngle = angle - deltaX * 0.01;
+
+          camera.position.x = radius * Math.cos(newAngle);
+          camera.position.z = radius * Math.sin(newAngle);
+          camera.position.y = Math.max(20, camera.position.y - deltaY * 0.1);
+
+          camera.lookAt(0, 0, 0);
+
+          previousMousePosition = { x: e.clientX, y: e.clientY };
+        }
+      });
+
+      renderer.domElement.addEventListener("mouseup", () => {
+        isDragging = false;
+      });
+
+      renderer.domElement.addEventListener("mouseleave", () => {
+        isDragging = false;
+      });
+
+      // =========================
+      // GOOGLE MAPS EMBEDDED IFRAME
+      // =========================
+      function showMap(locationName, lat, lng) {
+        const mapModal = document.getElementById("mapModal");
+        document.getElementById("mapTitle").textContent = locationName;
+
+        // Create embedded maps URL with location coordinates
+        const zoom = 16;
+        const mapIframe = document.getElementById("map");
+        const embedUrl = `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3862.14596654321!2d${lng}!3d${lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0:0x0!2z${lat},${lng}!5e0!3m2!1sen!2sph!4v1234567890`;
+
+        mapIframe.src = embedUrl;
+        mapModal.style.display = "block";
+      }
+
+      function closeMap() {
+        document.getElementById("mapModal").style.display = "none";
+      }
+
+      // Close map when clicking outside modal
+      window.addEventListener("click", (event) => {
+        const mapModal = document.getElementById("mapModal");
+
+        if (event.target === mapModal) {
+          mapModal.style.display = "none";
+        }
+      });
+    </script>
+  </body>
+</html>
